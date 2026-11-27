@@ -42,6 +42,8 @@ const { force } = yargs.option('force', {
 // would otherwise be
 const to_skip = new Set();
 to_skip.add('microsoft-authentication');
+// not part of the published built-ins (its source is not included in the IP review, see archive-source.js)
+to_skip.add('prompt-basics');
 
 const repository = {
     type: 'git',
