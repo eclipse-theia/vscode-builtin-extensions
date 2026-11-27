@@ -104,7 +104,8 @@ async function archiveBuiltins() {
 
     process.stdout.write('done\n');
 
-    const excludedDirs = ['vscode-colorize-tests', 'vscode-api-tests', 'microsoft-authentication', 'vscode-colorize-perf-tests', 'vscode-test-resolver', 'prompt-basics']
+    // not packaged by us (copilot is excluded by the VS Code build, too)
+    const excludedDirs = ['copilot', 'vscode-colorize-tests', 'vscode-api-tests', 'microsoft-authentication', 'vscode-colorize-perf-tests', 'vscode-test-resolver', 'prompt-basics']
     const version = await resolveVscodeVersion('latest');
     const zipFile = root(`vscode-built-ins-${version}.src.zip`);
 
