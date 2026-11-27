@@ -17,7 +17,7 @@
 // @ts-check
 const rimraf = require('../vscode/node_modules/rimraf');
 const vfs = require('../vscode/node_modules/vinyl-fs');
-const { theiaExtension, extensions, run } = require('./paths.js');
+const { theiaExtension, extensions } = require('./paths.js');
 
 rimraf.sync(extensions());
 (async () => {
@@ -28,5 +28,4 @@ rimraf.sync(extensions());
             .on('error', reject)
             .on('end', resolve);
     });
-    await run('yarn', ['install', '--production'], extensions('emmet'));
 })();

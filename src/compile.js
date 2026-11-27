@@ -14,10 +14,8 @@
  * SPDX-License-Identifier: EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0
  ********************************************************************************/
 
-const fs = require('fs');
-const path = require('path');
 // @ts-check
-const { src, vscode, run, vscodeExtensions } = require('./paths.js');
+const { src, vscode, run } = require('./paths.js');
 
 if (process.cwd() !== vscode()) {
     run('node', [src('compile.js')], vscode());
@@ -27,22 +25,7 @@ if (process.cwd() !== vscode()) {
 
 async function compileExtensions() {
     const { compileAllExtensionsBuildTask, compileExtensionMediaTask, compileWebExtensionsTask } = await import('../vscode/build/gulpfile.extensions.ts');
-    await createMissingLockFiles(vscodeExtensions());
     compileAllExtensionsBuildTask();
     compileWebExtensionsTask();
     compileExtensionMediaTask();
-}
-
-async function createMissingLockFiles(extensionsPath) {
-    let subFolderNames = fs.readdirSync(extensionsPath, { withFileTypes: true })
-        .filter(dirent => dirent.isDirectory())
-        .map(dirent => dirent.name);
-
-    for (let subFolderName of subFolderNames) {
-        let subFolderPath = path.join(extensionsPath, subFolderName);
-        let packageLockExists = fs.existsSync(path.join(subFolderPath, 'package-lock.json'));
-        if (!packageLockExists) {
-            await run('npm', ['install'], subFolderPath);
-        }
-    }
 }
