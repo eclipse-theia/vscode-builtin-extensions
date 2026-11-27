@@ -2,7 +2,9 @@
 
 ## Setup
 
-1. Install the VS Code prerequisites as described in (link)
+1. Install the VS Code prerequisites as described in the [VS Code wiki](https://github.com/microsoft/vscode/wiki/How-to-Contribute#prerequisites). In particular:
+    - Use the Node.js version from `vscode/.nvmrc` (same major version, e.g. via `nvm use $(cat vscode/.nvmrc)`). The VS Code install script rejects other major versions.
+    - Install [pnpm](https://pnpm.io/) in the version pinned by the `packageManager` field of `vscode/package.json` (or a newer release of the same major version). VS Code builds with pnpm instead of npm (this repo still uses npm for its own scripts).
 2. Open a command line inside this repo
 3. Set up the version of VS Code you want to build:
 
@@ -24,10 +26,10 @@ Building the extensions from VS Code is done from this repository root folder wi
 
     npm run build:extensions
 
-This also installs the dependencies in the `vscode` submodule.
+This also installs the dependencies in the `vscode` submodule (with `pnpm install`, which also installs the dependencies of the built-in extensions in `vscode/extensions`).
 
 This will compile a production ("minified") version of the built-in extensions into the `vscode/.build` folder. In order to produce unminified versions for debugging,
-you will need to edit the build script at `vscode/build/lib/extensions.js`. Find the line that creates the webpack config. It should look like this:
+you will need to edit the build script at `vscode/build/lib/extensions.ts`. Find the line that creates the webpack config. It should look like this:
 
     ```javascript
     const webpackConfig = {

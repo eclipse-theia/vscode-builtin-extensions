@@ -27,7 +27,8 @@ const fs = require('fs-extra');
 const os = require('os');
 const yargs = require('yargs');
 const capitalize = require('capitalize');
-const { dist, extensions, vscode } = require('./paths.js');
+const path = require('path');
+const { dist, extensions, vscode, vscodeExtensions } = require('./paths.js');
 const { resolveVscodeVersion, isPublished } = require('./version');
 const vsce = require('@vscode/vsce');
 
@@ -149,6 +150,8 @@ const repository = {
         // avoid having vsce run scripts during packaging, such as "vscode-prepublish"
         pck.scripts = {};
 
+        declarePackagedNodeModules(extension, pck);
+
         const extLicense = extensions(extension, 'LICENSE-vscode.txt');
         const vsixFilename = `${pck.publisher}.${pck.name}.vsix`;
         console.log(`packaging vsix: ${vsixFilename}`);
@@ -178,6 +181,73 @@ const repository = {
 
     console.log(result.join(os.EOL));
 })();
+
+/**
+ * Since VS Code 1.146, extensions are bundled with esbuild and their packaged `package.json` has no
+ * `dependencies` anymore. Some modules are kept external by esbuild and shipped in the extension's own
+ * `node_modules` instead (e.g. `@vscode/fs-copyfile` for git). vsce runs `npm list --production` to
+ * collect the files of `node_modules`, which fails for such packages ("extraneous"), so we declare
+ * them as dependencies of the manifest we package and add their missing dependencies (e.g. the
+ * build-time `node-addon-api` of `@vscode/fs-copyfile`) from the pnpm install in `vscode/extensions`.
+ *
+ * @param {string} extension the extension folder name
+ * @param {any} pck the manifest that will be packaged
+ */
+function declarePackagedNodeModules(extension, pck) {
+    const nodeModules = extensions(extension, 'node_modules');
+    if (!fs.existsSync(nodeModules)) {
+        return;
+    }
+    pck.dependencies = pck.dependencies || {};
+    for (const name of listPackages(nodeModules)) {
+        const depPck = fs.readJsonSync(path.join(nodeModules, name, 'package.json'));
+        pck.dependencies[name] = depPck.version;
+        addMissingDependencies(nodeModules, depPck);
+    }
+}
+
+/**
+ * @param {string} nodeModules a `node_modules` folder
+ * @returns {string[]} the names of the packages (including scoped ones) in that folder
+ */
+function listPackages(nodeModules) {
+    const result = [];
+    for (const entry of fs.readdirSync(nodeModules)) {
+        if (entry.startsWith('.')) {
+            continue;
+        }
+        if (entry.startsWith('@')) {
+            for (const scoped of fs.readdirSync(path.join(nodeModules, entry))) {
+                result.push(`${entry}/${scoped}`);
+            }
+        } else {
+            result.push(entry);
+        }
+    }
+    return result.filter(name => fs.existsSync(path.join(nodeModules, name, 'package.json')));
+}
+
+/**
+ * Copies the dependencies of `depPck` that are missing in `nodeModules` from the VS Code install (recursively).
+ *
+ * @param {string} nodeModules the extension's `node_modules` folder
+ * @param {any} depPck the manifest of a package in that folder
+ */
+function addMissingDependencies(nodeModules, depPck) {
+    for (const name of Object.keys(depPck.dependencies || {})) {
+        const target = path.join(nodeModules, name);
+        if (fs.existsSync(target)) {
+            continue;
+        }
+        const source = [vscodeExtensions('node_modules', name), vscode('node_modules', name)].find(p => fs.existsSync(p));
+        if (!source) {
+            throw new Error(`Cannot find dependency ${name} of ${depPck.name} in the VS Code installation`);
+        }
+        console.log(`  adding missing dependency ${name} of ${depPck.name}`);
+        fs.copySync(source, target, { dereference: true });
+        addMissingDependencies(nodeModules, fs.readJsonSync(path.join(target, 'package.json')));
+    }
+}
 
 // a very basic README to add to the extension to explain what it is
 function genReadme(ext) {
