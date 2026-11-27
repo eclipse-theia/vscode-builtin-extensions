@@ -27,6 +27,8 @@ const { OPEN_VSX_ORG_URL } = require('./version.js');
 const fs = require('fs-extra');
 const fetch = require('node-fetch');
 const colors = require('colors');
+// vsce's (non-API) zip helper, used to read the manifest of an already downloaded .vsix
+const { readVSIXPackage } = require('@vscode/vsce/out/zip');
 colors.enable();
 
 /** run log */
@@ -100,9 +102,19 @@ async function downloadVsix(ext) {
     const vsixPath = dist(vsixFileName);
 
     if (fs.existsSync(vsixPath)) {
-        console.info(`Already exists: ${vsixFileName}`);
-        log.push(`Skipped download (exists): ${vsixFileName}`);
-        return;
+        // the file name has no version, so check that the existing file is the expected version
+        let existingVersion;
+        try {
+            existingVersion = (await readVSIXPackage(vsixPath)).manifest.version;
+        } catch (error) {
+            existingVersion = undefined;
+        }
+        if (existingVersion === version) {
+            console.info(`Already exists: ${vsixFileName} (${version})`);
+            log.push(`Skipped download (exists): ${vsixFileName} (${version})`);
+            return;
+        }
+        console.info(`Replacing ${vsixFileName}: found version ${existingVersion}, expected ${version}`);
     }
 
     console.info(`Downloading ${ext.name}@${version}...`);
@@ -165,6 +177,9 @@ async function clone(repo, dir) {
  * @param {string} dir directory in which the git repository resides
  */
 async function checkout(tag, dir) {
+    // an existing clone may not know the tags of newer releases yet
+    process.env.GIT_TERMINAL_PROMPT = "0";
+    await run('git', ['fetch', '--tags', '--force'], dir);
     await run('git', ['checkout', tag], dir);
 }
 
