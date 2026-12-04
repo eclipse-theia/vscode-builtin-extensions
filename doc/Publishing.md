@@ -16,7 +16,7 @@ extensions for compatibility with the Theia license. There are a couple of packa
     npm run download:dash-licenses
     npm run ip-check:builtin 
 
-This will run the dash-licenses tool an all extensions in the VS Code repo. To automatically open issues with the Eclipse [IP-issue tracker](https://gitlab.eclipse.org/eclipsefdn/emo-team/iplab), you can pass a `--token` parameter to the `ip-check:builtin` script. The token is described [in the dash-licenses README](https://github.com/eclipse/dash-licenses?tab=readme-ov-file#automatic-ip-team-review-requests).
+This will run the dash-licenses tool on the production dependencies of all extensions we package from the VS Code repo (devDependencies are not distributed; pass `--full` to check the complete lock file). To automatically open issues with the Eclipse [IP-issue tracker](https://gitlab.eclipse.org/eclipsefdn/emo-team/iplab), you can pass a `--token` parameter to the `ip-check:builtin` script. The token is described [in the dash-licenses README](https://github.com/eclipse/dash-licenses?tab=readme-ov-file#automatic-ip-team-review-requests).
 
     npm run ip-check:builtin -- --token <your gitlab token>
 

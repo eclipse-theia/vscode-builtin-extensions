@@ -3,7 +3,7 @@
     "private": true,
     "license": "EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0",
     "scripts": {
-        "build:extensions": "npm --prefix vscode install && yarn compile:extensions && yarn bundle:extensions",
+        "build:extensions": "pnpm --dir vscode install && npm run compile:extensions && npm run bundle:extensions",
         "compile:extensions": "cross-env NODE_OPTIONS=\"--max-old-space-size=8192 --experimental-strip-types\" node ./src/compile.js",
         "bundle:extensions": "cross-env NODE_OPTIONS=\"--max-old-space-size=8192 --experimental-strip-types\" node ./src/bundle.js",
         "publish:vsix": "node ./src/publish-vsix.js",
@@ -13,7 +13,7 @@
         "checkout-latest-vscode-release": "node src/checkout-latest-vscode.js",
         "get-external-builtins": "node src/get-external-builtins.js",
         "clean": "git clean -ffdx; cd vscode && git clean -ffdx",
-        "download:dash-licenses": "node ./src/download.js --url=\"https://repo.eclipse.org/service/local/artifact/maven/redirect?r=dash-licenses&g=org.eclipse.dash&a=org.eclipse.dash.licenses&v=LATEST\" --out=dash-licenses.jar",
+        "download:dash-licenses": "node ./src/download-dash-licenses.js",
         "ip-check:builtin": "node ./src/check-dependencies.js --dir vscode/extensions",
         "ip-check:external": "node ./src/check-dependencies.js --dir external-builtins",
         "archive:builtin": "node ./src/archive-source.js --mode builtin",
