@@ -75,6 +75,10 @@ This will:
 - Clone the repositories into the `external-builtins/` directory and check out the version tags that match the current VS Code baseline (needed for IP checks and source archives)
 - Download the pre-built `.vsix` files from open-vsx.org into the `dist/` folder
 
+### Additional built-ins from earlier releases
+
+Built-ins that VS Code removed but that Theia still needs can be added as is (not rebuilt) from an earlier release of this repository. They are listed in `src/additional-builtins.js` with their download URL and SHA-256 checksum, downloaded into `dist/` by `npm run get-external-builtins` and mentioned in the release notes. Currently, this is `vscode.media-preview` from 1.108.2, because VS Code 1.146 moved the media preview into the workbench. Remove the entry once it is no longer needed.
+
 ### Creating the built-ins extension-pack
 
 We also create an extension pack from the internal and external built-ins into the `dist` folder with a package script.

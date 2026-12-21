@@ -84,11 +84,14 @@ jobs:
         shell: bash
         run: |
           COMPRESS_LOG=$(cat compress-vsix.log)
+          ADDITIONAL_BUILTINS=$(node -p "require('./src/additional-builtins.js').additionalBuiltinsReleaseNotes()")
           cat > release-notes.md <<EOF
           VS Code built-in extensions v${{ env.VSCODE_VERSION }} including external built-ins (defined in VS Code's product.json, under the namespace ms-vscode)
 
           IP checks were completed:
           - <!-- Add IP check links here -->
+
+          ${ADDITIONAL_BUILTINS}
 
           <details>
           <summary>Contents</summary>

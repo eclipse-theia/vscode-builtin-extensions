@@ -20,10 +20,13 @@
  * Clone and check-out the vscode external builtin extensions repositories, each to the version
  * that's expected for the current vscode baseline (as defined in vscode's product.json).
  * 
- * Also downloads the pre-built .vsix files from open-vsx.org into the dist/ folder.
+ * Also downloads the pre-built .vsix files from open-vsx.org into the dist/ folder, as well as
+ * the additional built-ins listed in additional-builtins.js.
  */
 const { run, externalBuiltinsRepos, vscode, dist } = require('./paths.js');
 const { OPEN_VSX_ORG_URL } = require('./version.js');
+const { additionalBuiltins } = require('./additional-builtins.js');
+const crypto = require('crypto');
 const fs = require('fs-extra');
 const fetch = require('node-fetch');
 const colors = require('colors');
@@ -84,6 +87,13 @@ async function CloneCheckoutExternalBuiltins() {
 
     for (const ext of prodJsonExts) {
         await downloadVsix(ext);
+    }
+
+    if (additionalBuiltins.length > 0) {
+        console.info("\nDownloading additional built-ins...\n");
+        for (const ext of additionalBuiltins) {
+            await downloadAdditionalBuiltin(ext);
+        }
     }
 
     console.info("---------------------");
@@ -155,6 +165,43 @@ async function downloadVsix(ext) {
     } catch (error) {
         console.error(`  Error: ${error.message}`);
         log.push(`${vsixFileName}: ${error.message}`.red);
+    }
+}
+
+/**
+ * Download an additional built-in .vsix (see additional-builtins.js) and verify its checksum
+ * @param {import('./additional-builtins.js').AdditionalBuiltin} ext
+ */
+async function downloadAdditionalBuiltin(ext) {
+    const vsixFileName = `${ext.id}.vsix`;
+    const vsixPath = dist(vsixFileName);
+    const sha256 = (/** @type {Buffer} */ buffer) => crypto.createHash('sha256').update(buffer).digest('hex');
+
+    if (fs.existsSync(vsixPath) && sha256(fs.readFileSync(vsixPath)) === ext.sha256) {
+        console.info(`Already exists: ${vsixFileName} (${ext.version})`);
+        log.push(`Skipped download (exists): ${vsixFileName} (${ext.version})`);
+        return;
+    }
+
+    console.info(`Downloading ${ext.id}@${ext.version} from ${ext.url}...`);
+    try {
+        const response = await fetch(ext.url);
+        if (!response.ok) {
+            throw new Error(`Failed to download: ${response.status}`);
+        }
+        const buffer = await response.buffer();
+        const checksum = sha256(buffer);
+        if (checksum !== ext.sha256) {
+            throw new Error(`Unexpected SHA-256 checksum ${checksum}, expected ${ext.sha256}`);
+        }
+        fs.writeFileSync(vsixPath, buffer);
+        console.info(`  Saved: ${vsixFileName}`);
+        log.push(`Downloaded additional built-in: ${vsixFileName} (${ext.version})`.green);
+    } catch (error) {
+        console.error(`  Error: ${error.message}`);
+        log.push(`${vsixFileName}: ${error.message}`.red);
+        // the archive must not be published without it
+        process.exitCode = 1;
     }
 }
 
