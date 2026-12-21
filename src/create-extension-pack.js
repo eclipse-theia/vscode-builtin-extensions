@@ -27,7 +27,7 @@ const path = require('path');
 const vsce = require('@vscode/vsce');
 const yargs = require('yargs');
 
-const { resolveVscodeVersion, isPublished } = require('./version');
+const { resolveBuiltinsVersion, isPublished } = require('./version');
 const { dist, extensions, run, theiaExtension } = require('./paths.js');
 
 const { force } = yargs.option('force', {
@@ -51,7 +51,7 @@ const repository = 'https://github.com/eclipse-theia/vscode-builtin-extensions';
 const externalBuiltins = ['ms-vscode.js-debug-companion', 'ms-vscode.js-debug'];
 
 (async () => {
-    const vscodeVersion = await resolveVscodeVersion();
+    const vscodeVersion = resolveBuiltinsVersion();
     const extPackNameAndVersion = packName + '-' + vscodeVersion;
 
     const extPackVsixPath = dist(packName + '-' + vscodeVersion + '.vsix');

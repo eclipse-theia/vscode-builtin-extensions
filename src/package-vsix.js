@@ -29,7 +29,7 @@ const yargs = require('yargs');
 const capitalize = require('capitalize');
 const path = require('path');
 const { dist, extensions, vscode, vscodeExtensions } = require('./paths.js');
-const { resolveVscodeVersion, isPublished } = require('./version');
+const { resolveBuiltinsVersion, resolveVscodeVersion, isPublished } = require('./version');
 const vsce = require('@vscode/vsce');
 
 const { force } = yargs.option('force', {
@@ -51,9 +51,9 @@ const repository = {
 };
 
 (async () => {
-    // compute the version based on the current vscode git submodule commit checked-out
-    let version = await resolveVscodeVersion();
-    console.log(`Packaging builtins from VS Code version: ${version}\n`);
+    // compute the version based on the current vscode git submodule commit checked-out (see resolveBuiltinsVersion)
+    let version = resolveBuiltinsVersion();
+    console.log(`Packaging builtins from VS Code version ${await resolveVscodeVersion()} as version: ${version}\n`);
 
     const result = [];
 
