@@ -24,10 +24,10 @@ const fs = require('fs-extra');
 const path = require('path');
 const archiver = require('archiver');
 const { dist, root } = require('./paths.js');
-const { resolveVscodeVersion } = require('./version');
+const { resolveBuiltinsVersion } = require('./version');
 
 (async () => {
-    const version = await resolveVscodeVersion();
+    const version = resolveBuiltinsVersion();
     const distPath = dist();
 
     if (!fs.existsSync(distPath)) {

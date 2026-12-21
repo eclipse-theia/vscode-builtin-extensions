@@ -78,17 +78,22 @@ jobs:
           name: vscode-builtin-extensions-archive
           path: vscode-builtin-extensions-*.tar.gz
           retention-days: 7
-      - name: Get VS Code version
-        run: echo "VSCODE_VERSION=$(node -p "require('./vscode/package.json').version")" >> $GITHUB_ENV
+      - name: Get built-ins version
+        run: |
+          echo "VSCODE_VERSION=$(node -p "require('./src/version.js').resolveBuiltinsVersion()")" >> $GITHUB_ENV
+          echo "VSCODE_BASE_VERSION=$(node -p "require('./vscode/package.json').version")" >> $GITHUB_ENV
       - name: Create GitHub release
         shell: bash
         run: |
           COMPRESS_LOG=$(cat compress-vsix.log)
+          ADDITIONAL_BUILTINS=$(node -p "require('./src/additional-builtins.js').additionalBuiltinsReleaseNotes()")
           cat > release-notes.md <<EOF
-          VS Code built-in extensions v${{ env.VSCODE_VERSION }} including external built-ins (defined in VS Code's product.json, under the namespace ms-vscode)
+          VS Code built-in extensions v${{ env.VSCODE_VERSION }} (built from VS Code ${{ env.VSCODE_BASE_VERSION }}) including external built-ins (defined in VS Code's product.json, under the namespace ms-vscode)
 
           IP checks were completed:
           - <!-- Add IP check links here -->
+
+          ${ADDITIONAL_BUILTINS}
 
           <details>
           <summary>Contents</summary>

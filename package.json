@@ -1,6 +1,7 @@
 {
     "name": "vscode-builtin-extensions",
     "private": true,
+    "version": "1.146.1",
     "license": "EPL-2.0 OR GPL-2.0 WITH Classpath-exception-2.0",
     "scripts": {
         "build:extensions": "pnpm --dir vscode install && npm run compile:extensions && npm run bundle:extensions",

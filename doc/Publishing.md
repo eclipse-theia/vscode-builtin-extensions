@@ -71,6 +71,11 @@ Alternatively, you can create the archive locally (e.g. for testing):
 
 This creates a `vscode-builtin-extensions-<version>.tar.gz` file in the repository root containing all `.vsix` files from `dist/`.
 
+## Patch releases
+
+The built-ins are released under the version of the `vscode` submodule. To release a fix of the build or packaging without a new VS Code version (e.g. 1.146.1 built from VS Code 1.146.0), set the `version` field in the `package.json` of this repository to the new patch version. It is used for the `.vsix` files, the archive name and the GitHub release, and the release notes name the VS Code version it is built from.
+The packaging fails if the `version` is not a patch version of the current VS Code minor version, so remove it (or update it) when updating VS Code.
+
 ## Testing
 
 This section assumes you have a local clone of the [main Theia repo](https://github.com/eclipse-theia/theia). Please refer to the Theia documentation for instructions on how to build and

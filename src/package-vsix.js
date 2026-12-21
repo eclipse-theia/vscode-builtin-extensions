@@ -29,7 +29,7 @@ const yargs = require('yargs');
 const capitalize = require('capitalize');
 const path = require('path');
 const { dist, extensions, vscode, vscodeExtensions } = require('./paths.js');
-const { resolveVscodeVersion, isPublished } = require('./version');
+const { resolveBuiltinsVersion, resolveVscodeVersion, isPublished } = require('./version');
 const vsce = require('@vscode/vsce');
 
 const { force } = yargs.option('force', {
@@ -51,9 +51,9 @@ const repository = {
 };
 
 (async () => {
-    // compute the version based on the current vscode git submodule commit checked-out
-    let version = await resolveVscodeVersion();
-    console.log(`Packaging builtins from VS Code version: ${version}\n`);
+    // compute the version based on the current vscode git submodule commit checked-out (see resolveBuiltinsVersion)
+    let version = resolveBuiltinsVersion();
+    console.log(`Packaging builtins from VS Code version ${await resolveVscodeVersion()} as version: ${version}\n`);
 
     const result = [];
 
@@ -86,6 +86,8 @@ const repository = {
     if (fs.existsSync(extensions('node_modules')) && fs.existsSync(extensions('html-language-features'))) {
         await fs.copy(extensions('node_modules'), extensions('html-language-features', 'server', 'node_modules'));
     }
+
+    applySourcePatches();
 
     if (!fs.existsSync(dist())) {
         await fs.mkdir(dist());
@@ -183,6 +185,72 @@ const repository = {
 
     console.log(result.join(os.EOL));
 })();
+
+/**
+ * Patches of files of the built extensions (including their packaged `node_modules`), applied before packaging.
+ * A patch fails the packaging if a file contains neither the original nor the patched content, so that
+ * changes of the patched files in a new VS Code version are noticed.
+ *
+ * @type {{ extension: string, file: string[], description: string, original: string, patched: string }[]}
+ */
+const sourcePatches = [
+    {
+        // VS Code builds the native binding of @vscode/fs-copyfile per platform, but we package
+        // platform-independent .vsix files without it. On macOS, the module requires the binding at load time,
+        // so `vscode.git` fails to activate. Fall back to `node:fs` (as on Linux and Windows) if the binding
+        // cannot be loaded. `isMacOS` is only used by `cp.js` to choose the native implementation.
+        extension: 'git',
+        file: ['node_modules', '@vscode', 'fs-copyfile', 'lib', 'native.js'],
+        description: '@vscode/fs-copyfile: fall back to node:fs if the native binding is not available',
+        original: `export const isMacOS = process.platform === 'darwin';
+let binding;
+if (isMacOS) {
+    try {
+        binding = require('../build/Release/vscode_fs.node');
+    }
+    catch {
+        binding = require('../build/Debug/vscode_fs.node');
+    }
+}
+`,
+        patched: `// patched by vscode-builtin-extensions: the native binding is not packaged, fall back to node:fs if it cannot be loaded
+let binding;
+if (process.platform === 'darwin') {
+    for (const bindingPath of ['../build/Release/vscode_fs.node', '../build/Debug/vscode_fs.node']) {
+        try {
+            binding = require(bindingPath);
+            break;
+        }
+        catch {
+            // try the next path or fall back to node:fs
+        }
+    }
+}
+export const isMacOS = binding !== undefined;
+`
+    }
+];
+
+function applySourcePatches() {
+    for (const { extension, file, description, original, patched } of sourcePatches) {
+        const filePath = extensions(extension, ...file);
+        if (!fs.existsSync(extensions(extension))) {
+            continue;
+        }
+        if (!fs.existsSync(filePath)) {
+            throw new Error(`Cannot apply patch '${description}': ${filePath} does not exist`);
+        }
+        const content = fs.readFileSync(filePath, 'utf-8');
+        if (content.includes(patched)) {
+            console.log(`Already patched: ${description}`);
+        } else if (content.includes(original)) {
+            fs.writeFileSync(filePath, content.replace(original, patched), 'utf-8');
+            console.log(`Patched: ${description}`);
+        } else {
+            throw new Error(`Cannot apply patch '${description}': unexpected content of ${filePath}`);
+        }
+    }
+}
 
 /**
  * Since VS Code 1.146, extensions are bundled with esbuild and their packaged `package.json` has no
