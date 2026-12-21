@@ -56,6 +56,10 @@ is not included.
 > In order to produce self-contained extensions, we need to include those modules (at the time, it's the typescript language server) into the packaged extensions (currently for `typescript-language-features` and `html-language-features`).
 > The code doing this is located in `src/package-vsix.js`. We also need to patch the `typescript-language-features` extension because it contains a hard-code reference to `../node_modules`.
 
+> [!NOTE]
+> We package platform-independent `.vsix` files without compiled native modules. `src/package-vsix.js` patches files of the built extensions before packaging (see `sourcePatches`), e.g. `@vscode/fs-copyfile` of the git extension falls back to `node:fs` when its native binding (built by VS Code for macOS only) is not available.
+> A patch fails the packaging if the patched file changed in a new VS Code version, so check whether it is still needed when that happens.
+
 ### External built-in extensions
 
 In addition to the extensions in the VS Code repository, VS Code includes some "external" built-in extensions (e.g., `ms-vscode.js-debug`).
